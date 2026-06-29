@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vconnect</title>
+  <meta name="theme-color" content="#f7f6f2">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar: manage domains, projects, HR docs -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo"><img src="logo.png" alt="Vconnect"
+          onerror="this.remove();this.parentElement.classList.add('logo--mono');this.parentElement.textContent='V'"></span>
+        <div>
+          <div class="brand-title">Vconnect</div>
+          <div class="brand-sub" id="llmStatus">checking…</div>
+        </div>
+      </div>
+
+      <section class="panel">
+        <h3>Add domain</h3>
+        <div class="row">
+          <input id="newDomainName" type="text" placeholder="e.g. Hardware">
+          <button id="addDomainBtn" class="primary">Add</button>
+        </div>
+      </section>
+
+      <section class="panel grow">
+        <h3>Domains &amp; projects</h3>
+        <div id="domainList" class="domain-list"></div>
+      </section>
+
+      <section class="panel">
+        <h3>HR documents</h3>
+        <div class="row">
+          <input id="hrFile" type="file" accept=".pdf,.docx,.txt,.md">
+        </div>
+        <button id="uploadHrBtn" class="ghost full">Upload policy document</button>
+        <div id="hrDocList" class="doc-list"></div>
+      </section>
+    </aside>
+
+    <!-- Main: chat -->
+    <main class="chat">
+      <header class="context-bar">
+        <select id="domainSelect" class="select" aria-label="Domain"></select>
+        <select id="projectSelect" class="select" aria-label="Project" disabled></select>
+        <button id="dashBtn" class="ghost" type="button" disabled>📈 Dashboard</button>
+        <button id="summaryBtn" class="ghost" type="button" disabled>📊 Status summary</button>
+        <button id="newChatBtn" class="ghost" type="button" disabled>✚ New chat</button>
+        <span class="context-hint" id="contextHint"></span>
+        <button id="themeBtn" class="iconbtn-lg" type="button" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+      </header>
+
+      <div id="statStrip" class="stat-strip" style="display:none"></div>
+
+      <div id="messages" class="messages">
+        <div class="empty-state" id="emptyState">
+          <div class="eyebrow">VConnecTech · Internal Intelligence</div>
+          <h2>Answers grounded<br>in your project sheet.</h2>
+          <p>Pick a domain and project above to ask about milestones, deadlines,
+             dependencies and blockers — or choose HR Assistant. Every answer is
+             traced to the timesheet.</p>
+        </div>
+      </div>
+
+      <div id="dashboard" class="dashboard" style="display:none"></div>
+
+      <form id="composer" class="composer">
+        <textarea id="input" rows="1" placeholder="How can I help?" disabled></textarea>
+        <button id="sendBtn" class="primary" type="submit" disabled aria-label="Send">↑</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Login overlay (shown only when the backend requires a password) -->
+  <div id="login" class="login-overlay" style="display:none">
+    <form class="login-card" id="loginForm">
+      <span class="logo logo--lg"><img src="logo.png" alt="Vconnect"
+        onerror="this.remove();this.parentElement.classList.add('logo--mono');this.parentElement.textContent='V'"></span>
+      <h2>Vconnect</h2>
+      <p class="muted">Enter the access password to continue.</p>
+      <input id="loginPw" type="password" placeholder="Access password" autocomplete="current-password">
+      <button id="loginBtn" class="primary full" type="submit">Enter</button>
+      <div id="loginErr" class="login-err"></div>
+    </form>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

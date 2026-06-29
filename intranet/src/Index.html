@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root { --bg:#f4f6fb; --card:#fff; --ink:#1f2733; --muted:#6b7280; --line:#e5e7eb;
+            --blue:#2563eb; --red:#c0392b; --amber:#b9770e; --green:#1a7f4b; --purple:#8e44ad; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+           background:var(--bg); color:var(--ink); font-size:14px; }
+    header { background:#0f172a; color:#fff; padding:16px 22px; }
+    header h1 { margin:0; font-size:18px; }
+    header p { margin:4px 0 0; color:#9aa6bd; font-size:13px; }
+    .wrap { padding:18px 22px 60px; }
+
+    .cards { display:flex; flex-wrap:wrap; gap:12px; margin-bottom:8px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+            padding:12px 16px; min-width:120px; flex:1; }
+    .card .n { font-size:26px; font-weight:700; }
+    .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.4px; }
+    .card.red .n{color:var(--red)} .card.amber .n{color:var(--amber)}
+    .card.green .n{color:var(--green)} .card.purple .n{color:var(--purple)} .card.blue .n{color:var(--blue)}
+
+    .countdown { background:#0f172a; color:#fff; border-radius:10px; padding:14px 18px;
+                 margin:12px 0 18px; display:flex; align-items:center; gap:14px; }
+    .countdown .big { font-size:30px; font-weight:800; }
+
+    .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+    select, input[type=text], input[type=date] { padding:7px 9px; border:1px solid var(--line);
+            border-radius:8px; font-size:13px; background:#fff; }
+    .toolbar .grow { flex:1; min-width:160px; }
+    button { cursor:pointer; border:1px solid var(--line); background:#fff; border-radius:8px;
+             padding:7px 12px; font-size:13px; }
+    button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+    label.chk { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:13px; }
+
+    table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line);
+            border-radius:10px; overflow:hidden; }
+    th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    th { background:#f8fafc; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.4px; }
+    tr:last-child td { border-bottom:none; }
+    td.name { font-weight:600; }
+    .sub { color:var(--muted); font-size:12px; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; }
+    .b-red{background:#fdecea;color:var(--red)} .b-amber{background:#fdf3e3;color:var(--amber)}
+    .b-green{background:#e7f6ee;color:var(--green)} .b-grey{background:#eef0f3;color:#555}
+    .b-purple{background:#f4e9f8;color:var(--purple)}
+    .rowedit select, .rowedit input { font-size:12px; padding:4px 6px; }
+    .linkbtn { background:none;border:none;color:var(--blue);padding:0;font-size:13px;text-decoration:underline; }
+
+    #toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+             background:#111827; color:#fff; padding:10px 16px; border-radius:8px; opacity:0;
+             transition:opacity .2s; pointer-events:none; font-size:13px; z-index:50; }
+    #toast.show { opacity:1; }
+    .muted { color:var(--muted); }
+    #loading { padding:40px; text-align:center; color:var(--muted); }
+
+    /* modal */
+    #modal { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:center; justify-content:center; z-index:40; }
+    #modal .box { background:#fff; border-radius:12px; padding:20px; width:420px; max-width:92vw; }
+    #modal h3 { margin:0 0 12px; }
+    #modal .field { margin-bottom:12px; }
+    #modal label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    #modal input, #modal select, #modal textarea { width:100%; }
+    #modal textarea { min-height:64px; font-family:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; }
+    #modal .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Dual Lens Dome Camera — Project Tracker</h1>
+    <p>Live view of milestones. Edit status &amp; blockers here; changes write back to the Sheet.</p>
+  </header>
+
+  <div class="wrap">
+    <div class="cards" id="cards"></div>
+    <div class="countdown" id="countdown" style="display:none"></div>
+
+    <div class="toolbar">
+      <input type="text" id="search" class="grow" placeholder="Search milestone, owner, remarks…">
+      <select id="fDomain"><option value="">All domains</option></select>
+      <select id="fOwner"><option value="">All owners</option></select>
+      <select id="fStatus"><option value="">All statuses</option></select>
+      <label class="chk"><input type="checkbox" id="fOverdue"> Overdue</label>
+      <label class="chk"><input type="checkbox" id="fBlocked"> Blocked</label>
+      <button id="refresh">↻ Refresh</button>
+      <button class="primary" id="sendAlerts">✉ Send alerts now</button>
+    </div>
+
+    <div id="loading">Loading project data…</div>
+    <table id="tbl" style="display:none">
+      <thead>
+        <tr>
+          <th>S.No</th><th>Milestone</th><th>Owner</th><th>Status</th>
+          <th>Target End</th><th>Due</th><th>Blocker</th><th>Remarks</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div id="modal"><div class="box">
+    <h3>Edit milestone</h3>
+    <div class="field"><label>Status</label>
+      <select id="mStatus"></select></div>
+    <div class="field"><label>Blocker</label>
+      <select id="mBlocker"><option>No</option><option>Yes</option></select></div>
+    <div class="field"><label>Blocker note</label>
+      <textarea id="mBlockerNote"></textarea></div>
+    <div class="field"><label>Actual end date</label>
+      <input type="date" id="mActualEnd"></div>
+    <div class="field"><label>Remarks</label>
+      <textarea id="mRemarks"></textarea></div>
+    <div class="actions">
+      <button id="mCancel">Cancel</button>
+      <button class="primary" id="mSave">Save</button>
+    </div>
+  </div></div>
+
+  <div id="toast"></div>
+
+  <script>
+    var STATE = { data: null, editing: null };
+
+    function toast(msg) {
+      var t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(function(){ t.classList.remove('show'); }, 2600);
+    }
+
+    function load() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('tbl').style.display = 'none';
+      google.script.run.withSuccessHandler(onData).withFailureHandler(onErr).getDashboardData();
+    }
+    function onErr(e){ document.getElementById('loading').textContent = 'Error: ' + e.message; }
+
+    function onData(d) {
+      STATE.data = d;
+      renderCards(d.summary);
+      renderCountdown(d.countdown);
+      fillSelect('fDomain', d.domains, 'All domains');
+      fillSelect('fOwner', d.owners, 'All owners');
+      fillSelect('fStatus', d.statuses, 'All statuses');
+      fillSelect('mStatus', d.statuses, null);
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('tbl').style.display = 'table';
+      renderRows();
+    }
+
+    function renderCards(s) {
+      var defs = [
+        ['Total', s.total, 'blue'], ['Completed', s.completed, 'green'],
+        ['In Progress', s.inProgress, 'blue'], ['Not Started', s.notStarted, 'grey'],
+        ['Overdue', s.overdue, 'red'], ['Blocked', s.blocked, 'purple']
+      ];
+      document.getElementById('cards').innerHTML = defs.map(function(d){
+        return '<div class="card '+d[2]+'"><div class="n">'+d[1]+'</div><div class="l">'+d[0]+'</div></div>';
+      }).join('');
+    }
+
+    function renderCountdown(c) {
+      var el = document.getElementById('countdown');
+      if (!c) { el.style.display='none'; return; }
+      el.style.display='flex';
+      var word = c.days >= 0 ? 'days to final milestone' : 'days overdue (final milestone)';
+      el.innerHTML = '<div class="big">'+Math.abs(c.days)+'</div><div>'+word+
+        '<div class="muted" style="color:#9aa6bd">'+c.label+' · '+c.date+'</div></div>';
+    }
+
+    function fillSelect(id, items, allLabel) {
+      var sel = document.getElementById(id);
+      sel.innerHTML = (allLabel ? '<option value="">'+allLabel+'</option>' : '') +
+        items.map(function(x){ return '<option>'+escapeH(x)+'</option>'; }).join('');
+    }
+
+    function passFilter(m) {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var fd = document.getElementById('fDomain').value;
+      var fo = document.getElementById('fOwner').value;
+      var fs = document.getElementById('fStatus').value;
+      var ov = document.getElementById('fOverdue').checked;
+      var bl = document.getElementById('fBlocked').checked;
+      if (fd && m.domain !== fd) return false;
+      if (fo && m.owner !== fo) return false;
+      if (fs && m.status !== fs) return false;
+      if (ov && !m.isOverdue) return false;
+      if (bl && !m.isBlocked) return false;
+      if (q) {
+        var hay = (m.milestone+' '+m.owner+' '+m.remarks+' '+m.sno+' '+m.domain).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }
+
+    function dueCell(m) {
+      if (m.status === 'Completed') return '<span class="badge b-green">Done</span>';
+      if (m.daysToDue === null || m.daysToDue === undefined) return '<span class="muted">—</span>';
+      if (m.daysToDue < 0) return '<span class="badge b-red">'+Math.abs(m.daysToDue)+'d late</span>';
+      if (m.daysToDue === 0) return '<span class="badge b-amber">today</span>';
+      if (m.daysToDue <= 3) return '<span class="badge b-amber">'+m.daysToDue+'d</span>';
+      return '<span class="sub">'+m.daysToDue+'d</span>';
+    }
+
+    function statusBadge(m) {
+      var c = 'b-grey';
+      if (m.statusNorm === 'completed') c='b-green';
+      else if (m.statusNorm === 'in progress') c='b-amber';
+      else if (m.statusNorm === 'delayed') c='b-red';
+      return '<span class="badge '+c+'">'+escapeH(m.status||'—')+'</span>';
+    }
+
+    function renderRows() {
+      var rows = STATE.data.milestones.filter(passFilter);
+      var tb = document.getElementById('rows');
+      if (!rows.length) { tb.innerHTML = '<tr><td colspan="9" class="muted" style="padding:24px;text-align:center">No matching milestones.</td></tr>'; return; }
+      tb.innerHTML = rows.map(function(m){
+        return '<tr>'+
+          '<td class="sub">'+escapeH(m.sno)+'</td>'+
+          '<td class="name">'+escapeH(m.milestone)+'<div class="sub">'+escapeH(m.domain||'')+'</div></td>'+
+          '<td>'+escapeH(m.owner||'—')+'</td>'+
+          '<td>'+statusBadge(m)+'</td>'+
+          '<td class="sub">'+escapeH(m.targetEnd||'—')+'</td>'+
+          '<td>'+dueCell(m)+'</td>'+
+          '<td>'+(m.blocker==='Yes' ? '<span class="badge b-purple">Yes</span>' : '<span class="sub">No</span>')+'</td>'+
+          '<td class="sub">'+escapeH(m.remarks||m.blockerNote||'')+'</td>'+
+          '<td><button class="linkbtn" onclick="openEdit('+m.rowIndex+')">Edit</button></td>'+
+        '</tr>';
+      }).join('');
+    }
+
+    function openEdit(rowIndex) {
+      var m = STATE.data.milestones.filter(function(x){return x.rowIndex===rowIndex;})[0];
+      if (!m) return;
+      STATE.editing = m;
+      document.getElementById('mStatus').value = m.status || '';
+      document.getElementById('mBlocker').value = m.blocker || 'No';
+      document.getElementById('mBlockerNote').value = m.blockerNote || '';
+      document.getElementById('mRemarks').value = m.remarks || '';
+      document.getElementById('mActualEnd').value = '';
+      document.getElementById('modal').style.display = 'flex';
+    }
+    function closeModal(){ document.getElementById('modal').style.display='none'; STATE.editing=null; }
+
+    function saveEdit() {
+      if (!STATE.editing) return;
+      var payload = {
+        rowIndex: STATE.editing.rowIndex,
+        status: document.getElementById('mStatus').value,
+        blocker: document.getElementById('mBlocker').value,
+        blockerNote: document.getElementById('mBlockerNote').value,
+        remarks: document.getElementById('mRemarks').value,
+        actualEnd: document.getElementById('mActualEnd').value
+      };
+      document.getElementById('mSave').disabled = true;
+      google.script.run
+        .withSuccessHandler(function(updated){
+          document.getElementById('mSave').disabled = false;
+          closeModal();
+          toast('Saved to Sheet.');
+          load(); // refresh counts + rows
+        })
+        .withFailureHandler(function(e){
+          document.getElementById('mSave').disabled = false;
+          toast('Error: ' + e.message);
+        })
+        .updateMilestone(payload);
+    }
+
+    function sendAlerts() {
+      var b = document.getElementById('sendAlerts');
+      b.disabled = true; b.textContent = 'Sending…';
+      google.script.run
+        .withSuccessHandler(function(msg){ b.disabled=false; b.textContent='✉ Send alerts now'; toast(msg); })
+        .withFailureHandler(function(e){ b.disabled=false; b.textContent='✉ Send alerts now'; toast('Error: '+e.message); })
+        .sendAlertsNow();
+    }
+
+    function escapeH(s){ if(s==null) return ''; return s.toString()
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    // wire up
+    ['search','fDomain','fOwner','fStatus','fOverdue','fBlocked'].forEach(function(id){
+      var el = document.getElementById(id);
+      el.addEventListener(id==='search' ? 'input' : 'change', renderRows);
+    });
+    document.getElementById('refresh').addEventListener('click', load);
+    document.getElementById('sendAlerts').addEventListener('click', sendAlerts);
+    document.getElementById('mCancel').addEventListener('click', closeModal);
+    document.getElementById('mSave').addEventListener('click', saveEdit);
+
+    load();
+  </script>
+</body>
+</html>
